@@ -1,0 +1,152 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Gradient-Like Dynamical Systems and Unstable Limit Sets (MathOverflow 159109)"
+  description: >-
+    Complete, self-contained Lean 4 disproof and sharp dimension classification
+    of MathOverflow question 159109 (posed by user31317 on March 1, 2014),
+    together with the companion AMS LaTeX paper in
+    paper/mathoverflow_159109.tex. Over five foundational Mathlib imports,
+    constructs for every n >= 3 an explicit rational polynomial autonomous
+    vector field f_n of degree 7 and strict Lyapunov polynomial V_n of degree 8
+    generating a complete continuous forward semiflow on R^n, with an open
+    basin U_n of infinite Lebesgue measure whose trajectories all have the
+    entire equilibrium circle S^1 x {0}^{n-2} (including the open linearly
+    unstable arc cos(theta) > 7/8) as their exact omega-limit set, stabilized
+    across infinitely many unstable transits by a zero-logarithm oscillating
+    gauge functional. Complementarily proves in all dimensions n >= 0 that
+    every C^1 forward semiflow has null unstable convergent basin (without
+    Lyapunov or isolation assumptions) and every C^1 gradient-like forward
+    semiflow has null isolated-unstable omega-limit basin, and proves the
+    original omega-limit measure-zero assertion unconditionally for n <= 1 and
+    for all C^1 gradient-like systems in dimension n = 2, establishing that the
+    C^1 and C^infinity assertions hold in R^n if and only if n <= 2.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.DS", "math.CA"]
+  msc2020: ["34D05", "34D20", "37C10", "37C70"]
+
+sources:
+  - title: "Unstable Equilibria in Omega-Limit Sets of Gradient-Like Dynamical Systems: A Polynomial Disproof and Sharp Dimension Dichotomy"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_159109.tex"
+    relationship: "other"
+    note: "Original rational polynomial counterexample in every dimension n >= 3 via zero-logarithm oscillating-gauge stabilization, all-dimension C^1 convergent and isolated-equilibrium null-measure theorems via spectral-gap Hermitian Lyapunov splitting, and n <= 1 and planar C^1 positive theorems establishing the exact dimension dichotomy n <= 2; formalized in Mathoverflow159109.lean with AMS paper paper/mathoverflow_159109.{tex,pdf}."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Gradient-like systems and limit sets"
+    authors:
+      - "user31317"
+    type: "website"
+    location: "https://mathoverflow.net/questions/159109"
+    relationship: "background"
+    note: "Source MathOverflow question 159109 (asked March 1, 2014, edited March 2, 2014), asking whether in a gradient-like dynamical system on R^n (clarified in comment as admitting a Lyapunov function V with directional derivative strictly negative off fixed points) the set of initial states whose omega-limit set contains a fixed point whose Jacobian has an eigenvalue with positive real part always has Lebesgue measure zero."
+    license: "CC-BY-SA-3.0"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained proof over five foundational Mathlib imports of
+    all seven main theorems: (1) smooth_counterexample_of_ge_three giving an
+    explicit C^infinity rational polynomial pair (f_n, V_n), global forward
+    semiflow, and infinite-measure open basin U_n with exact circle omega-limit
+    set S^1 x {0}^{n-2} and unstable arc cos(theta) > 7/8 for every n >= 3;
+    (2) mathoverflow_159109 refuting MathOverflow question 159109 directly;
+    (3) measure_zero_convergent_of_contDiff proving null Lebesgue measure for
+    trajectories converging to an unstable equilibrium in every C^1 forward
+    semiflow on R^n (without Lyapunov or isolation assumptions); (4)
+    measure_zero_isolated_of_contDiff proving null Lebesgue measure for the
+    omega-limit basin of isolated unstable equilibria in every C^1
+    gradient-like forward semiflow on R^n; (5) measure_zero_of_le_one proving
+    unconditional null measure for n <= 1; (6) measure_zero_dim_two_of_contDiff
+    proving null measure for every planar C^1 gradient-like forward semiflow
+    allowing non-isolated continua of equilibria and unbounded orbits; and
+    (7) smooth_dimension_dichotomy proving the exact n <= 2 characterization
+    for both C^1 and C^infinity gradient-like dynamical systems.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 110 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 159109 (user31317, March 2014); formalized directly over five foundational Mathlib imports without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents constructed the polynomial counterexample and oscillating-gauge bootstrap for n >= 3, the all-dimension spectral-gap and planar Dini-barrier positive proofs, wrote Mathoverflow159109.lean, and prepared paper/mathoverflow_159109.tex."
+
+fidelity:
+  divergences: >-
+    None. State n is Fin n -> R with standard n-dimensional Lebesgue measure
+    MeasureTheory.volume; IsForwardSemiflow formalizes a continuous forward
+    semiflow on R^n x [0, infinity) satisfying the autonomous differential
+    equation with right-hand derivatives; HasStrictLyapunov encodes verbatim
+    the author's comment clarification of a globally Frechet-differentiable
+    function V with dV(x)(f(x)) < 0 whenever f(x) != 0; IsOmegaLimitPoint is
+    the standard omega-limit relation as t -> +infinity; and
+    IsUnstableEquilibrium encodes f(p) = 0 with a complex eigenvalue a + i b
+    (a > 0) of df(p) via the real and imaginary parts v, w of an eigenvector.
+    The polynomial disproof has global C^infinity rational polynomial f_n and
+    V_n and radially coercive V_n (so all trajectories are globally bounded and
+    unique for all t >= 0).
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all seven exported theorems (zero sorry, zero decide tactic or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, and Quot.sound), verbatim fidelity audit against MathOverflow question 159109, independent symbolic and fourth-order Runge-Kutta verification of the sum-of-squares dissipation identity, radial coercivity bound, rational bootstrap constants, and oscillating-gauge trajectory diagnostics, and programmatic declaration-level alignment check against paper/mathoverflow_159109.tex."
+
+alignment:
+  namespace: "Mathoverflow159109"
+  statements:
+    - source: "Theorem 1.1 (paper/mathoverflow_159109.tex); real-analytic polynomial counterexample in every dimension n >= 3"
+      lean: "Mathoverflow159109.smooth_counterexample_of_ge_three"
+      module: "Mathoverflow159109"
+      status: "proved"
+      note: "Exhibits for every n >= 3 smooth rational polynomials f_n and V_n, a global forward semiflow, and an open basin U_n of infinite Lebesgue measure with exact omega-limit set S^1 x {0}^{n-2} and unstable arc cos(theta) > 7/8."
+    - source: "Theorem 1.1(4) (paper/mathoverflow_159109.tex); negative resolution of MathOverflow question 159109"
+      lean: "Mathoverflow159109.mathoverflow_159109"
+      module: "Mathoverflow159109"
+      status: "proved"
+      note: "Refutes that the unstable omega-limit basin of every gradient-like continuous forward semiflow on R^n has Lebesgue measure zero."
+    - source: "Theorem 1.2(1) (paper/mathoverflow_159109.tex); all-dimension measure-zero theorem for convergent trajectories"
+      lean: "Mathoverflow159109.measure_zero_convergent_of_contDiff"
+      module: "Mathoverflow159109"
+      status: "proved"
+      note: "Proves for every n and every C^1 forward semiflow on R^n (without Lyapunov or isolation hypotheses) that the basin of convergence to unstable equilibria has Lebesgue measure zero."
+    - source: "Theorem 1.2(2) (paper/mathoverflow_159109.tex); all-dimension measure-zero theorem for isolated unstable equilibria"
+      lean: "Mathoverflow159109.measure_zero_isolated_of_contDiff"
+      module: "Mathoverflow159109"
+      status: "proved"
+      note: "Proves for every n and every C^1 gradient-like forward semiflow on R^n that the omega-limit basin of isolated unstable equilibria has Lebesgue measure zero."
+    - source: "Theorem 1.3(1) (paper/mathoverflow_159109.tex); unconditional measure-zero theorem in dimensions n <= 1"
+      lean: "Mathoverflow159109.measure_zero_of_le_one"
+      module: "Mathoverflow159109"
+      status: "proved"
+      note: "Proves for every n <= 1 and every continuous forward semiflow on R^n (without C^1 or Lyapunov assumptions) that the unstable omega-limit basin has Lebesgue measure zero."
+    - source: "Theorem 1.3(2) (paper/mathoverflow_159109.tex); planar C^1 gradient-like measure-zero theorem"
+      lean: "Mathoverflow159109.measure_zero_dim_two_of_contDiff"
+      module: "Mathoverflow159109"
+      status: "proved"
+      note: "Proves for every C^1 gradient-like forward semiflow on R^2 (allowing non-isolated continua of equilibria and unbounded trajectories) that the unstable omega-limit basin has Lebesgue measure zero."
+    - source: "Theorem 1.3(3) (paper/mathoverflow_159109.tex); exact C^1 and C^infinity dimension dichotomy"
+      lean: "Mathoverflow159109.smooth_dimension_dichotomy"
+      module: "Mathoverflow159109"
+      status: "proved"
+      note: "Proves that every C^1 (equivalently, every C^infinity) gradient-like forward semiflow on R^n has Lebesgue-null unstable omega-limit basin if and only if n <= 2."

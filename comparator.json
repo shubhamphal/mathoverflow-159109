@@ -1,0 +1,19 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow159109.smooth_counterexample_of_ge_three",
+    "Mathoverflow159109.mathoverflow_159109",
+    "Mathoverflow159109.measure_zero_convergent_of_contDiff",
+    "Mathoverflow159109.measure_zero_isolated_of_contDiff",
+    "Mathoverflow159109.measure_zero_of_le_one",
+    "Mathoverflow159109.measure_zero_dim_two_of_contDiff",
+    "Mathoverflow159109.smooth_dimension_dichotomy"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

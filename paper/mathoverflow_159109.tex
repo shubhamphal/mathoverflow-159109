@@ -1,0 +1,959 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\leandecl}[2]{\texttt{#1} (\texttt{\#L#2})}
+
+\title[Gradient-Like Dynamical Systems and Unstable Limit Sets]{Unstable Equilibria in Omega-Limit Sets of Gradient-Like Dynamical Systems: A Polynomial Disproof and Sharp Dimension Dichotomy}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 34D05; Secondary 34D20, 37C10, 37C70}
+\keywords{Gradient-like dynamical system, strict Lyapunov function, omega-limit set, unstable equilibrium, oscillating gauge, La Salle invariance principle, Lebesgue measure}
+
+\begin{document}
+
+\begin{abstract}
+Let $\dot{x} = f(x)$ be an autonomous gradient-like differential equation on $\R^n$
+generating a continuous forward semiflow $\Phi : \R^n \times [0, \infty) \to \R^n$ and
+admitting a Fr\'echet-differentiable strict Lyapunov function $V : \R^n \to \R$ satisfying
+$dV(x)(f(x)) < 0$ whenever $f(x) \ne 0$. An equilibrium $p \in \R^n$ is called unstable if
+$f$ is Fr\'echet differentiable at $p$ and $df(p)$ has a complex eigenvalue with strictly
+positive real part. Answering a 2014 MathOverflow question of \textrm{user31317} in the
+negative, we construct for every $n \ge 3$ an explicit pair $(f_n, V_n)$ of rational
+polynomial maps ($\deg f_n = 7$, $\deg V_n = 8$) generating a complete continuous forward
+semiflow on $\R^n$ together with a nonempty open basin $U_n \subset \R^n$ of infinite
+Lebesgue measure such that every trajectory starting in $U_n$ has exact omega-limit set
+$S^1 \times \{0\}^{n-2}$, which contains the open arc $\{\cos\theta > 7/8\}$ of linearly
+unstable equilibria with radial eigenvalue $\cos\theta - 7/8 > 0$. Exponential radial
+stabilization across infinitely many sign-switching unstable transits is proved via an
+elementary zero-logarithm oscillating gauge functional. Complementarily, we prove that for
+every $n \ge 0$ and every $C^1$ forward semiflow on $\R^n$ (without Lyapunov or isolation
+assumptions), the convergent basin of all unstable equilibria has Lebesgue measure zero,
+whence isolated unstable equilibria have null omega-limit basin in all dimensions. Finally,
+we establish the original omega-limit null-measure property unconditionally for $n \le 1$
+and for all $C^1$ gradient-like systems in dimension $n = 2$ (allowing non-isolated
+continua of equilibria and unbounded orbits), proving that the $C^1$ and $C^\infty$
+assertions hold in $\R^n$ if and only if $n \le 2$. All proofs are formalized in Lean~4
+over Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{Problem statement and background}
+Consider an autonomous differential equation $\dot{x} = f(x)$ on Euclidean space $\R^n$
+generating a continuous forward semiflow $\Phi : \R^n \times [0, \infty) \to \R^n$, meaning
+that $\Phi$ is continuous on $\R^n \times [0, \infty)$, satisfies $\Phi(x, 0) = x$ and
+$\Phi(\Phi(x, s), t) = \Phi(x, s + t)$ for all $x \in \R^n$ and $s, t \ge 0$, and obeys the
+right-hand differential equation $\partial_t^+ \Phi(x, t) = f(\Phi(x, t))$ for all
+$t \ge 0$. Following LaSalle~\cite{LaS60,LaS68} and Hale and Raugel~\cite{HR92}, the system
+is called \emph{gradient-like} if it admits a Fr\'echet-differentiable \emph{strict
+Lyapunov function} $V : \R^n \to \R$ such that
+\[
+  f(x) \ne 0 \implies dV(x)(f(x)) < 0 \qquad (x \in \R^n).
+\]
+This encompasses the exact gradient flows $\dot{x} = -\nabla V(x)$ studied by
+Smale~\cite{Sma61}, Palis and de~Melo~\cite{PdM82}, and {\L}ojasiewicz~\cite{Loj84}, while
+also permitting rotational or non-potential drift tangent to level sets of $V$ provided the
+total dissipation remains strictly negative away from equilibria.
+
+The \emph{omega-limit set} of a forward orbit $t \mapsto \Phi(x, t)$ is
+\[
+  \omega_\Phi(x) = \bigl\{p \in \R^n : \forall T \in \R,\ \forall \varepsilon > 0,\
+  \exists t \ge \max(0, T),\ \|\Phi(x, t) - p\| < \varepsilon\bigr\}.
+\]
+An equilibrium $p \in \R^n$ ($f(p) = 0$) is \emph{(linearly) unstable} if $f$ has a
+Fr\'echet derivative $D = df(p) \in \mathcal{L}(\R^n, \R^n)$ at $p$ admitting a complex
+eigenvalue $a + i b$ with $a > 0$, equivalently if there exist $a > 0$, $b \in \R$, and
+$v, w \in \R^n$ not both zero such that
+\[
+  D v = a v - b w, \qquad D w = b v + a w.
+\]
+Define the \emph{unstable omega-limit basin} and \emph{unstable convergent basin} by
+\begin{align*}
+  \mathcal{B}_\omega(f, \Phi) &= \bigl\{x \in \R^n : \exists p \in \omega_\Phi(x),\
+    p \text{ is an unstable equilibrium of } f\bigr\}, \\
+  \mathcal{B}_{\mathrm{conv}}(f, \Phi) &= \bigl\{x \in \R^n : \exists p \in \R^n,\
+    p \text{ is an unstable equilibrium of } f \text{ and }
+    \lim_{t \to \infty} \Phi(x, t) = p\bigr\}.
+\end{align*}
+
+On March~1, 2014, user31317 asked on MathOverflow~\cite{MO159109} whether the
+$n$-dimensional Lebesgue measure $\lambda_n(\mathcal{B}_\omega(f, \Phi))$ always vanishes
+for a gradient-like dynamical system in $\R^n$, defining an unstable fixed point as one
+whose Jacobian has an eigenvalue with positive real part. In the two comments on the
+question (both dated March~1, 2014), Tadashi asked for the definition of a gradient-like
+system, and user31317 specified the existence of a Lyapunov function $V$ with
+$\dot{V} = \nabla V \cdot \dot{x} \le 0$ and equality at fixed points, matching the strict
+Lyapunov condition above.
+
+When all equilibria are isolated, LaSalle's invariance principle forces any orbit
+accumulating at an equilibrium $p$ to converge to $p$, and the local center-stable manifold
+theorem~\cite{PdM82,Shu87} confines convergent orbits to a countable union of immersed
+submanifolds of positive codimension; strict-saddle evasion likewise holds for continua of
+non-isolated saddles in discrete-time first-order methods~\cite{LPPSJR19} and continuous
+gradient flows~\cite{SMPK22} once single-point convergence holds. For an exact gradient
+flow $\dot{x} = -\nabla V(x)$ with real-analytic $V$, {\L}ojasiewicz's gradient
+inequality~\cite{Loj84} guarantees finite arclength and single-point convergence of every
+bounded orbit (see also~\cite{AK06,AMA05}), whereas smooth non-analytic gradient systems
+such as the Mexican-hat spiral~\cite[p.~14]{PdM82} can have a full circle of degenerate
+equilibria as an omega-limit set without any linearly unstable point on that circle. In a
+general gradient-like system, even for real-analytic polynomials $(f, V)$, no angle bound
+ties $f$ to $-\nabla V$: a decaying rotational drift can sweep bounded trajectories around
+an equilibrium continuum indefinitely (compare~\cite{HR92}), creating a delicate balance
+between infinitely many passages across linearly unstable arcs and stabilizing passages
+across linearly stable arcs.
+
+\subsection{Main results}
+We resolve MathOverflow question~159109 in full, combining an explicit rational polynomial
+disproof in every dimension $n \ge 3$ with the complete positive theory and exact dimension
+threshold $n \le 2$. Throughout, $\R^n$ is indexed by $\{0, \dots, n - 1\}$ with supremum
+norm $\|x\| = \max_{0 \le i < n} |x_i|$ and Lebesgue measure $\lambda_n$.
+
+\begin{theorem}[Real-analytic polynomial counterexample for all $n \ge 3$]\label{thm:counter}
+For every integer $n \ge 3$, define $\rho : \R^n \to \R$, the degree-$8$ polynomial
+$V_n : \R^n \to \R$, and the degree-$7$ polynomial vector field $f_n : \R^n \to \R^n$ with
+rational coefficients by
+\[
+  \rho(x) = \frac{x_0^2 + x_1^2 - 1}{2}, \qquad
+  V_n(x) = 2 x_2^2 + \frac{1}{4}\rho(x)^4
+    - \frac{1}{2}\rho(x)^2\Bigl(x_0 - \frac{7}{8}\Bigr)
+    + \frac{1}{2}\sum_{j=3}^{n-1} x_j^2,
+\]
+and
+\begin{align*}
+  f_{n,0}(x) &= -\partial_0 V_n(x) - x_2^2 x_1, &
+  f_{n,1}(x) &= -\partial_1 V_n(x) + x_2^2 x_0, \\
+  f_{n,2}(x) &= -\frac{1}{2} x_2^3 - \frac{1}{4}(1 + x_1^2)\rho(x)^2 x_2, &
+  f_{n,j}(x) &= -x_j \quad (3 \le j < n),
+\end{align*}
+where $\partial_0 V_n(x) = \rho(x)^3 x_0 - \rho(x) x_0(x_0 - 7/8) - \frac{1}{2}\rho(x)^2$
+and $\partial_1 V_n(x) = \rho(x)^3 x_1 - \rho(x) x_1(x_0 - 7/8)$. Then:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item Both $f_n$ and $V_n$ are $C^\infty$ polynomials over $\Q$, $f_n$ generates a complete
+  continuous forward semiflow $\Phi_n : \R^n \times [0, \infty) \to \R^n$, and $V_n$ is a
+  global strict Lyapunov function for $f_n$ satisfying the sum-of-squares dissipation
+  identity
+  \[
+    dV_n(x)(f_n(x)) = -(\partial_0 V_n(x))^2 - (\partial_1 V_n(x))^2 - 2 x_2^4
+      - \rho(x)^2 x_2^2\biggl(\Bigl(x_1 - \frac{1}{4}\Bigr)^2 + \frac{15}{16}\biggr)
+      - \sum_{j=3}^{n-1} x_j^2.
+  \]
+\item Every circle point $c(\theta) = (\cos\theta, \sin\theta, 0, \dots, 0)$ satisfies
+  $f_n(c(\theta)) = 0$, and whenever $\cos\theta > 7/8$ (in particular at $\theta = 0$,
+  $c(0) = (1, 0, \dots, 0)$), $c(\theta)$ is a linearly unstable equilibrium of $f_n$ whose
+  Jacobian $df_n(c(\theta))$ has eigenvalue $\cos\theta - 7/8 > 0$ with eigenvector
+  $c(\theta)$.
+\item The open set $U_n = \{x \in \R^n : |\rho(x)| < 10^{-3} \text{ and } x_2 > 1\}$ has
+  $\lambda_n(U_n) = +\infty$, and for every $x \in U_n$ the trajectory
+  $t \mapsto \Phi_n(x, t)$ is globally bounded with exact omega-limit set
+  \[
+    \omega_{\Phi_n}(x) = \{c(\theta) : \theta \in \R\} = S^1 \times \{0\}^{n-2}.
+  \]
+\item Consequently $U_n \subset \mathcal{B}_\omega(f_n, \Phi_n)$ and
+  $\lambda_n(\mathcal{B}_\omega(f_n, \Phi_n)) = +\infty$. In particular (at $n = 3$), the
+  assertion of MathOverflow question~159109 is false.
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:counter} is formalized as
+\leandecl{smooth\_\allowbreak counterexample\_\allowbreak of\_\allowbreak ge\_\allowbreak three}{3125},
+with $n = 3$ giving \leandecl{mathoverflow\_\allowbreak 159109}{3172}. Since $f_n$ and
+$V_n$ are rational polynomials and $V_n$ is radially coercive, further requiring
+$C^\infty$, real-analytic, or polynomial regularity, or globally bounded trajectories,
+still fails to make $\mathcal{B}_\omega$ null for any $n \ge 3$.
+
+Our second theorem isolates single-point convergence as the exact mechanism behind null
+measure in arbitrary dimension, with neither Lyapunov nor isolation hypotheses.
+
+\begin{theorem}[Convergent orbits and isolated unstable equilibria]\label{thm:conv}
+Let $n \ge 0$, let $f : \R^n \to \R^n$ be $C^1$, and let
+$\Phi : \R^n \times [0, \infty) \to \R^n$ be a continuous forward semiflow of
+$\dot{x} = f(x)$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item Without any Lyapunov assumption,
+  $\lambda_n(\mathcal{B}_{\mathrm{conv}}(f, \Phi)) = 0$
+  \textup{(}\leandecl{measure\_\allowbreak zero\_\allowbreak convergent\_\allowbreak of\_\allowbreak contDiff}{5564}\textup{)}.
+\item If $f$ also admits a strict Lyapunov function $V : \R^n \to \R$, then (without
+  assuming bounded trajectories) the set of $x \in \R^n$ whose omega-limit set
+  $\omega_\Phi(x)$ contains an unstable equilibrium $p$ isolated in $\{f = 0\}$ has
+  Lebesgue measure zero
+  \textup{(}\leandecl{measure\_\allowbreak zero\_\allowbreak isolated\_\allowbreak of\_\allowbreak contDiff}{5611}\textup{)}.
+\end{enumerate}
+\end{theorem}
+
+Our third theorem shows that $n = 3$ is the exact dimension threshold for $C^1$ and
+$C^\infty$ gradient-like systems, allowing arbitrary continua of non-isolated equilibria
+and unbounded orbits.
+
+\begin{theorem}[Low-dimensional positivity and exact dimension dichotomy]\label{thm:dichot}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item For every $n \le 1$, every vector field $f : \R^n \to \R^n$, and every continuous
+  forward semiflow $\Phi$ of $\dot{x} = f(x)$ (requiring neither $C^1$ regularity away from
+  unstable equilibria nor any Lyapunov function), $\lambda_n(\mathcal{B}_\omega(f, \Phi)) = 0$
+  \textup{(}\leandecl{measure\_\allowbreak zero\_\allowbreak of\_\allowbreak le\_\allowbreak one}{5697}\textup{)}.
+\item For every $C^1$ vector field $f : \R^2 \to \R^2$ and every continuous forward
+  semiflow $\Phi$ of $\dot{x} = f(x)$ admitting a strict Lyapunov function
+  $V : \R^2 \to \R$, $\lambda_2(\mathcal{B}_\omega(f, \Phi)) = 0$
+  \textup{(}\leandecl{measure\_\allowbreak zero\_\allowbreak dim\_\allowbreak two\_\allowbreak of\_\allowbreak contDiff}{6962}\textup{)}.
+\item For every $n \in \N$, the following are equivalent
+  \textup{(}\leandecl{smooth\_\allowbreak dimension\_\allowbreak dichotomy}{6980}\textup{)}:
+  \begin{enumerate}[label=\textup{(\alph*)}]
+  \item $n \le 2$;
+  \item $\lambda_n(\mathcal{B}_\omega(f, \Phi)) = 0$ for every $C^1$ vector field $f$ on
+    $\R^n$, continuous forward semiflow $\Phi$, and strict Lyapunov function $V$;
+  \item $\lambda_n(\mathcal{B}_\omega(f, \Phi)) = 0$ for every $C^\infty$ vector field $f$
+    on $\R^n$, continuous forward semiflow $\Phi$, and $C^\infty$ strict Lyapunov function
+    $V$.
+  \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\subsection{Proof architecture}
+Every analytic, spectral, dynamical, and measure-theoretic ingredient is built directly
+from first principles over five foundational Mathlib modules:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+\item \emph{Coercive polynomial design and oscillating gauge
+  (Sections~\ref{sec:ode}--\ref{sec:counter}).} The term $-\frac{1}{2}\rho^2(x_0 - 7/8)$ in
+  $V_n$ creates radial eigenvalue $\cos\theta - 7/8$ on $S^1$, positive for
+  $|\theta| < \arccos(7/8) \approx 0.5054$ (peak $+1/8$ at $\theta = 0$) with negative
+  circular mean $-7/8$. Critical decay $\dot{x}_2 \approx -\frac{1}{2} x_2^3$ drives
+  $w(t) = x_2(t)^{-2} \approx w(0) + t$ and $\dot{\theta} \approx x_2^2 \approx (w(0)+t)^{-1}$,
+  while the damping term $-\frac{1}{4}(1 + x_1^2)\rho^2 x_2$ dominates the cross-term
+  $\frac{1}{2}\rho^2 x_1 x_2^2$ via $(x_1 - 1/4)^2 + 15/16 > 0$. Because successive
+  unstable transits last $\Delta t \asymp t$, we introduce the zero-logarithm phase
+  $S(t) = \frac{1}{2} w(t)(x_0(t) + x_1(t))/r(t)$ and gauge functional
+  $M(t) = \rho(t)^2 \exp(-2 S(t) + \frac{81}{50} t)$: then
+  $\dot{S} = \cos\theta + O(\rho^2 w)$ cancels the oscillating eigenvalue $\cos\theta$, and
+  $1/\sqrt{2} < 81/100 < 7/8$ closes the global decay $|\rho(t)| \le 10^{-2} e^{-t/16}$.
+\item \emph{Spectral-gap Lyapunov splitting and dyadic pullback (Section~\ref{sec:conv}).}
+  Complexifying $D = df(p)$, choosing a pigeonhole threshold $\gamma \in (0, a)$ disjoint
+  from $\mathrm{Re}\,\mathrm{spec}(D)$, decomposing $\C^n = E_u \oplus E_s$ via Fitting
+  generalized eigenspaces, and constructing Hermitian Lyapunov forms by scaled Schur
+  induction yields a shifted invariant cone on each local forward-invariant ball
+  $I_p(r_p)$. Maximal dyadic cubes, backward Gr\"onwall uniqueness, and a countable
+  rational-ball cover then give $\lambda_n(\mathcal{B}_{\mathrm{conv}}) = 0$ without
+  assuming isolated or countable equilibria.
+\item \emph{Planar implicit center curve and one-sided Dini barrier
+  (Section~\ref{sec:lowdim}).} In dimension $n = 2$, an unstable equilibrium $p$ with
+  $\det df(p) = 0$ has real spectrum $\{a, 0\}$ ($a > 0$). In diagonal coordinates,
+  $f_0(u, s) = 0$ defines a $\frac{1}{6}$-Lipschitz curve $u = \varphi(s)$. On each side of
+  $s = 0$, either a nonzero value of $f_1(\varphi(s_*), s_*)$ furnishes an equilibrium-free
+  cap blocked by LaSalle, or an entire equilibrium arc is blocked by right-monotonicity of
+  the continuous barrier $B(t) = \sigma s(t) - \frac{1}{4}|u(t) - \varphi(s(t))|$, forcing
+  single-point convergence and reducing Theorem~\ref{thm:dichot}(2) to
+  Theorem~\ref{thm:conv}(1).
+\end{enumerate}
+
+\section{Global Semiflows of Coercive Differentiable Vector Fields}\label{sec:ode}
+
+Write $\R^n = (\mathrm{Fin}\,n \to \R)$ (\leandecl{State}{44}) with supremum norm
+$\|x\| = \max_i |x_i|$ and Euclidean norm $\|x\|_2 = (\sum_{i=0}^{n-1} x_i^2)^{1/2}$. The
+other four public definitions of the formalization are the predicates
+\leandecl{IsUnstableEquilibrium}{49}, \leandecl{IsOmegaLimitPoint}{56},
+\leandecl{IsForwardSemiflow}{60}, and \leandecl{HasStrictLyapunov}{70}.
+
+\begin{lemma}[Right-derivative monotonicity and two-sided Gr\"onwall bound]\label{lem:gronwall}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item Let $a \le b$ and let $g : \R \to \R$ be continuous on $[a, b]$. If at each
+  $t \in [a, b)$ the function $g$ has a right-hand derivative $g'(t) \le 0$ within
+  $[t, \infty)$, then $g(b) \le g(a)$
+  \textup{(}\leandecl{le\_\allowbreak of\_\allowbreak hasDerivWithinAt\_\allowbreak Ici\_\allowbreak nonpos}{85}\textup{)}.
+\item More generally, if for every $t \in [a, b)$ and $\varepsilon > 0$ there exists
+  $\delta > 0$ such that $g(s) - g(t) \le \varepsilon(s - t)$ whenever $s \in [a, b]$ and
+  $0 < s - t < \delta$, then $g(b) \le g(a)$
+  \textup{(}\leandecl{le\_\allowbreak of\_\allowbreak locally\_\allowbreak right\_\allowbreak nonincreasing}{5916}\textup{)}.
+\item Let $S \subset \R^n$, $L \ge 0$, and $\|f(u) - f(v)\| \le L\|u - v\|$ on $S$. If
+  $\gamma_1, \gamma_2 : [0, T] \to S$ ($T \ge 0$) are continuous with
+  $\partial_t^+ \gamma_k(t) = f(\gamma_k(t))$ within $[t, \infty)$ for all $t \in [0, T)$,
+  then with $K = n L$ and all $t \in [0, T]$
+  \textup{(}\leandecl{ode\_\allowbreak gronwall\_\allowbreak sqNorm}{377}\textup{)},
+  \[
+    e^{-2 K(T - t)}\|\gamma_1(T) - \gamma_2(T)\|_2^2
+    \le \|\gamma_1(t) - \gamma_2(t)\|_2^2
+    \le e^{2 K t}\|\gamma_1(0) - \gamma_2(0)\|_2^2.
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(2) (which directly implies~(1)), fix $\varepsilon > 0$, put
+$h(t) = g(t) - g(a) - \varepsilon(t - a)$, and set
+$c = \sup E \in [a, b]$ for $E = \{t \in [a, b] : \forall s \in [a, t],\, h(s) \le 0\}$.
+Continuity gives $h(c) \le 0$, so $c \in E$; if $c < b$, choosing $\delta > 0$ for
+$(c, \varepsilon)$ puts $\min(b, c + \delta/2) \in E$, contradicting $c = \sup E$. Hence
+$c = b$ and $g(b) - g(a) \le \varepsilon(b - a)$; letting $\varepsilon \downarrow 0$ gives
+$g(b) \le g(a)$.
+
+For~(3), put $\Delta(t) = \gamma_1(t) - \gamma_2(t)$ and $q(t) = \|\Delta(t)\|_2^2$. Since
+$\sum_{i=0}^{n-1} |\Delta_i| \le n\|\Delta\|$ and $\|\Delta\| \le \|\Delta\|_2$, we have
+$|\langle \Delta(t), f(\gamma_1(t)) - f(\gamma_2(t))\rangle| \le n L\|\Delta(t)\|^2 \le
+K q(t)$ for $t \in [0, T)$. Thus $\partial_t^+(e^{-2 K t} q(t)) \le 0$ and
+$\partial_t^+(-e^{2 K t} q(t)) \le 0$ on $[0, T)$, and applying~(1) on $[0, t]$ and
+$[t, T]$ yields both bounds.
+\end{proof}
+
+\begin{proposition}[Global semiflow under radial coercivity]\label{prop:semiflow}
+Let $f : \R^n \to \R^n$ be $C^1$ and let $V : \R^n \to \R$ be Fr\'echet differentiable with
+$dV(x)(f(x)) \le 0$ everywhere and radially coercive in that for every $c \in \R$ there
+exists $R \ge 0$ such that $V(x) \le c$ implies $\|x\| \le R$. Then $\dot{x} = f(x)$
+generates a complete continuous forward semiflow $\Phi : \R^n \times [0, \infty) \to \R^n$
+\textup{(}\leandecl{exists\_\allowbreak global\_\allowbreak semiflow\_\allowbreak of\_\allowbreak coercive\_\allowbreak lyapunov}{1232}\textup{)}.
+\end{proposition}
+
+\begin{proof}
+For continuous $g : [a, b] \to \R^n$ ($a \le b$), the dyadic Riemann sums
+$2^{-m}(b - a)\sum_{k=0}^{2^m - 1} g(a + k 2^{-m}(b - a))$ are Cauchy by uniform continuity
+and define a linear integral $\int_a^b g(s)\,ds$ (\leandecl{riemInt}{461}) with norm bound
+$\|\int_a^b g\| \le (b - a)\sup_{[a, b]}\|g\|$, interval additivity, and right derivative
+$\partial_t^+(\int_a^t g(s)\,ds) = g(t)$ on $[a, b)$
+(\leandecl{hasDerivWithinAt\_\allowbreak riemInt}{933}).
+
+For any $R \ge 0$, compactness of $\overline{B}(0, R + 1)$ and continuity of $df$ yield
+$M, L \ge 1$ with $\|f(u)\| \le M$ and $\|f(u) - f(v)\| \le L\|u - v\|$ on
+$\overline{B}(0, R + 1)$. With $\tau = \min(1/(2 M), 1/(2 L)) > 0$ and any
+$y_0 \in \overline{B}(0, R)$, the Picard operator
+$(\mathcal{P}\gamma)(t) = y_0 + \int_0^t f(\gamma(s))\,ds$ is a $\frac{1}{2}$-contraction
+on continuous curves $\gamma : [0, \tau] \to \overline{B}(0, R + 1)$, so its iterates from
+$\gamma^{(0)} \equiv y_0$ converge uniformly to a solution with $\gamma(0) = y_0$ and
+$\partial_t^+\gamma(t) = f(\gamma(t))$ on $[0, \tau]$
+(\leandecl{picard\_\allowbreak local\_\allowbreak step}{988}).
+
+Given $x_0 \in \R^n$, choose $R \ge 0$ bounding $\{V \le V(x_0)\}$ and associated step
+$\tau > 0$. Since $\partial_t^+(V \circ \gamma)(t) = dV(\gamma(t))(f(\gamma(t))) \le 0$,
+Lemma~\ref{lem:gronwall}(1) preserves $V(\gamma(t)) \le V(x_0)$ and hence
+$\|\gamma(t)\| \le R$ after every step $\tau$, so concatenating local steps over
+$[k\tau, (k+1)\tau]$ defines $\Phi(x_0, \cdot)$ on $[0, \infty)$ with matching one-sided
+derivatives at the knots $k\tau$. Forward uniqueness in Lemma~\ref{lem:gronwall}(3) yields
+$\Phi(\Phi(x, s), t) = \Phi(x, s + t)$ on $\{V \le \max(V(x), V(\Phi(x, s)))\}$. Finally,
+near $(x_0, t_0)$, continuity of $V$ bounds $V(x) \le V(x_0) + 1$ for $\|x - x_0\| < \delta_x$;
+with $R_1$ bounding $\{V \le V(x_0) + 1\}$ and constants $M_1, L_1$ on
+$\overline{B}(0, R_1)$, Lemma~\ref{lem:gronwall}(3) gives
+$\|\Phi(x, t) - \Phi(x_0, t_0)\| \le \sqrt{n}\, e^{n L_1(t_0 + 1)}\|x - x_0\| + M_1|t - t_0|$
+for $t \in [0, t_0 + 1]$, proving joint continuity.
+\end{proof}
+
+\section{The Polynomial Counterexample in Dimensions \texorpdfstring{$n \ge 3$}{n >= 3}}\label{sec:counter}
+
+Fix $n \ge 3$ and recall $\rho$, $V_n$, and $f_n$ from Theorem~\ref{thm:counter}
+(\leandecl{rhoN}{1500}, \leandecl{potN}{1514}, \leandecl{fieldN}{1520}).
+
+\subsection{Sum-of-squares dissipation, coercivity, and unstable arc}
+
+\begin{lemma}[Strict Lyapunov property, coercivity, and linearization]\label{lem:lyap}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item The partial derivatives of $V_n$ are
+  $\partial_0 V_n = \rho^3 x_0 - \rho x_0(x_0 - 7/8) - \frac{1}{2}\rho^2$,
+  $\partial_1 V_n = \rho^3 x_1 - \rho x_1(x_0 - 7/8)$, $\partial_2 V_n = 4 x_2$, and
+  $\partial_j V_n = x_j$ ($3 \le j < n$). The sum-of-squares identity of
+  Theorem~\ref{thm:counter}(1) holds for all $x \in \R^n$, and $dV_n(x)(f_n(x)) < 0$
+  whenever $f_n(x) \ne 0$
+  \textup{(}\leandecl{potDeriv\_\allowbreak fieldN\_\allowbreak eq}{1649},
+  \leandecl{hasStrictLyapunov\_\allowbreak potN}{1680}\textup{)}.
+\item For every $x \in \R^n$,
+  $V_n(x) \ge 2 x_2^2 + \frac{1}{8}\rho(x)^4 + \frac{1}{2}\sum_{j=3}^{n-1} x_j^2 - 24$
+  \textup{(}\leandecl{potN\_\allowbreak coercive\_\allowbreak lower}{1718}\textup{)}, so
+  $f_n$ generates a complete continuous forward semiflow $\Phi_n$.
+\item Every $c(\theta) = (\cos\theta, \sin\theta, 0, \dots, 0)$
+  \textup{(}\leandecl{circlePt}{1529}\textup{)} satisfies $f_n(c(\theta)) = 0$, and for
+  $\cos\theta > 7/8$ it is linearly unstable with eigenvalue $a(\theta) = \cos\theta - 7/8 > 0$
+  and eigenvector $c(\theta)$
+  \textup{(}\leandecl{isUnstableEquilibrium\_\allowbreak circlePt}{1810}\textup{)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Since $\nabla_{(x_0, x_1)}\rho = (x_0, x_1)$, the partial derivative formulas are
+immediate, and radial cancellation gives
+$-x_1\,\partial_0 V_n(x) + x_0\,\partial_1 V_n(x) = \frac{1}{2}\rho(x)^2 x_1$. Multiplying
+by $x_2^2$ and adding $\partial_2 V_n(x) f_{n,2}(x) = -2 x_2^4 - (1 + x_1^2)\rho^2 x_2^2$
+yields
+\[
+  \frac{1}{2}\rho^2 x_2^2 x_1 - (1 + x_1^2)\rho^2 x_2^2
+  = -\rho^2 x_2^2\Bigl(x_1^2 - \frac{1}{2} x_1 + 1\Bigr)
+  = -\rho^2 x_2^2\biggl(\Bigl(x_1 - \frac{1}{4}\Bigr)^2 + \frac{15}{16}\biggr),
+\]
+proving the sum-of-squares identity. If $dV_n(x)(f_n(x)) = 0$, then
+$\partial_0 V_n = \partial_1 V_n = x_2 = 0$ and $x_j = 0$ for all $j \ge 3$, whence
+$f_n(x) = 0$.
+
+(2) Set $u = |\rho(x)| \ge 0$. From $x_0^2 \le 1 + 2\rho(x) \le (1 + u)^2$ we get
+$x_0 - 7/8 \le u + 2$ and hence
+$\frac{1}{8}\rho^4 - \frac{1}{2}\rho^2(x_0 - 7/8) \ge \frac{1}{8} u^4 - \frac{1}{2} u^2(u + 2)$.
+For $0 \le u \le 6$,
+$\frac{1}{8} u^4 - \frac{1}{2} u^2(u + 2) + 24 = \frac{1}{8}(u^2 - 2 u - 6)^2 + (\frac{39}{2} - 3 u)
+\ge \frac{3}{2} > 0$; for $u > 6$,
+$\frac{1}{8} u^4 - \frac{1}{2} u^2(u + 2) = u^2(\frac{1}{8}(u - 6)(u + 2) + \frac{1}{2}) > 0$.
+Thus $V_n(x) \le c$ bounds $|x_2|$, $|\rho(x)|$ (hence $x_0^2 + x_1^2$), and $|x_j|$
+($j \ge 3$), so Proposition~\ref{prop:semiflow} yields $\Phi_n$.
+
+(3) At $p = c(\theta)$ one has $\rho(p) = 0$ and $p_i = 0$ ($i \ge 2$). Every term of
+$f_{n,0}, f_{n,1}, f_{n,2}$ vanishes to order at least $2$ at $p$ except
+$\rho x_0(x_0 - 7/8)$ and $\rho x_1(x_0 - 7/8)$. Since
+$d\rho(p)(h) = h_0\cos\theta + h_1\sin\theta$, the derivative $D = df_n(p)$ acts by
+$(D h)_0 = a(\theta)\cos\theta(h_0\cos\theta + h_1\sin\theta)$,
+$(D h)_1 = a(\theta)\sin\theta(h_0\cos\theta + h_1\sin\theta)$, $(D h)_2 = 0$, and
+$(D h)_j = -h_j$ ($j \ge 3$). Thus $v = c(\theta) \ne 0$, $w = 0$, $b = 0$ satisfy
+$D v = a(\theta) v$ with $a(\theta) > 0$ for $\cos\theta > 7/8$ (the full spectrum is
+$\{\cos\theta - 7/8, 0, 0\}$ together with $-1$ of multiplicity $n - 3$).
+\end{proof}
+
+\subsection{Zero-logarithm oscillating-gauge bootstrap}
+Define the open basin $U_n = \{x \in \R^n : |\rho(x)| < 10^{-3} \text{ and } x_2 > 1\}$
+(\leandecl{openBasin}{1939}, \leandecl{isOpen\_\allowbreak openBasin}{1942}). For every
+$R > 1$, $U_n$ contains the open box
+$(1 - 10^{-4}, 1 + 10^{-4}) \times (-10^{-2}, 10^{-2}) \times (1, R) \times (-1, 1)^{n-3}$
+(where $|\rho(x)| < 2 \cdot 10^{-4} < 10^{-3}$) of measure
+$4 \cdot 10^{-6}(R - 1) 2^{n-3} \to +\infty$, so $\lambda_n(U_n) = +\infty$
+(\leandecl{volume\_\allowbreak openBasin\_\allowbreak eq\_\allowbreak top}{1946}).
+
+\begin{proposition}[Global oscillating-gauge bootstrap]\label{prop:boot}
+For any continuous forward semiflow $\Phi$ of $\dot{x} = f_n(x)$ and any
+$x^{(0)} \in U_n$, write $\gamma(t) = \Phi(x^{(0)}, t)$, $x(t) = \gamma_0(t)$,
+$y(t) = \gamma_1(t)$, $z(t) = \gamma_2(t)$, $\rho(t) = \rho(\gamma(t))$, and
+$w(t) = z(t)^{-2}$. Then for every $t \ge 0$, $\gamma_j(t) = e^{-t} x_j^{(0)}$
+($3 \le j < n$) and
+\textup{(}\leandecl{basin\_\allowbreak bootstrap\_\allowbreak bounds}{2133}\textup{)}
+\[
+  z(t) > 0, \qquad |\rho(t)| \le 10^{-2} e^{-t/16}, \qquad
+  w(0) + t \le w(t) \le \frac{501}{500}(1 + t).
+\]
+\end{proposition}
+
+\begin{proof}
+For $j \ge 3$, $\partial_t^+(e^t\gamma_j(t)) = 0$ gives $\gamma_j(t) = e^{-t} x_j^{(0)}$.
+With $H(t) = \int_0^t (\frac{1}{2} z^2 + \frac{1}{4}(1 + y^2)\rho^2)\,ds$, we have
+$\partial_t^+(e^{H(t)} z(t)) = 0$, so $z(t) = e^{-H(t)} z(0) > 0$ since $z(0) > 1$. Hence
+$w(t) = z(t)^{-2}$ satisfies $0 < w(0) < 1$ and
+$\dot{w} = 1 + \frac{1}{2}(1 + y^2)\rho^2 w \ge 1$, giving $w(t) \ge w(0) + t$. Moreover
+$\dot{\rho}(t) = \rho(t) g_\rho(t)$, where
+\[
+  g_\rho = (1 + 2\rho)\Bigl(x - \frac{7}{8}\Bigr) + \frac{1}{2} x\rho - (1 + 2\rho)\rho^2.
+\]
+
+Assume that $|\rho(s)| \le 10^{-2} e^{-s/16}$ for all $s \in [0, T]$ ($T \ge 0$). Then on
+$[0, T]$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item \emph{Annulus control.} One has $x^2 + y^2 = 1 + 2\rho \in [\frac{49}{50}, \frac{51}{50}]$,
+  $r = \sqrt{x^2 + y^2} \in [\frac{98}{100}, \frac{102}{100}]$,
+  $|r - 1| = 2|\rho|/(r + 1) \le \frac{11}{1000}$, and $1 + y^2 \le \frac{101}{50}$.
+\item \emph{Upper bound on $w$.} Since
+  $\frac{1}{2}(1 + y^2)\rho^2 \le \frac{101}{100}\cdot 10^{-4} e^{-s/8} \le \frac{1}{8000} e^{-s/8}$,
+  putting $A(s) = 10^{-3}(1 - e^{-s/8}) \in [0, 10^{-3}]$ yields
+  $\partial_s^+(e^{-A(s)} w(s) - s) \le e^{-A(s)} - 1 \le 0$. Because $w(0) < 1$ and
+  $e^{10^{-3}} \le \frac{501}{500}$ (as $e^{-10^{-3}} \ge \frac{999}{1000} > \frac{500}{501}$),
+  we get $w(s) \le \frac{501}{500}(1 + s)$. Using $1 + s \le 9 e^{s/8}$ gives
+  $w(s) \le 10 e^{s/8}$ and therefore $\rho(s)^2 w(s) \le 10^{-3}$.
+\item \emph{Gauge monotonicity.} Set
+  $S(s) = \frac{1}{2} w(s)(x(s) + y(s))/r(s)$ and
+  $M(s) = \rho(s)^2\exp(-2 S(s) + \frac{81}{50} s)$. From
+  $\frac{d}{ds}\bigl(\frac{x + y}{r}\bigr) = \frac{x - y}{r}\bigl(z^2 - \frac{1}{2}\frac{y\rho^2}{x^2 + y^2}\bigr)$
+  and $w z^2 = 1$,
+  \[
+    \dot{S} = \frac{x}{r} + \frac{1}{4}(1 + y^2)\frac{x + y}{r}(\rho^2 w)
+      - \frac{1}{4}\frac{x - y}{r}\frac{y}{x^2 + y^2}(\rho^2 w).
+  \]
+  Since $|x \pm y|/r \le \sqrt{2} < \frac{3}{2}$, $\frac{1}{4}(1 + y^2) \le \frac{101}{200}$,
+  $|y|/(x^2 + y^2) \le \frac{51}{49}$, and $\rho^2 w \le 10^{-3}$, we have
+  $\dot{S} - x/r \ge -(\frac{303}{400000} + \frac{153}{392000}) > -\frac{2}{1000}$. Also
+  \[
+    g_\rho - \frac{x}{r} = -\frac{7}{8} + \Bigl(x - \frac{x}{r}\Bigr)
+      + 2\rho\Bigl(x - \frac{7}{8}\Bigr) + \frac{1}{2} x\rho - (1 + 2\rho)\rho^2
+    \le -0.8209 < -\frac{820}{1000},
+  \]
+  using $|x - x/r| \le 0.011$, $2|\rho|\,|x - 7/8| \le 0.038$, and
+  $\frac{1}{2}|x|\,|\rho| \le 0.0051$. Hence
+  $g_\rho - \dot{S} + \frac{81}{100} \le -\frac{8}{1000} < 0$
+  (\leandecl{gauge\_\allowbreak rate\_\allowbreak nonpos}{2048}), so
+  $\dot{M} = 2 M(g_\rho - \dot{S} + \frac{81}{100}) \le 0$ and $M(T) \le M(0)$ by
+  Lemma~\ref{lem:gronwall}(1).
+\item \emph{Strict closure.} Since $|x + y|/r \le \sqrt{2} < \frac{71}{50}$, we have
+  $|S(0)| \le \frac{71}{100}$ and $S(T) \le \frac{71}{100}\cdot\frac{501}{500}(1 + T)$.
+  Because $2\cdot\frac{71}{100} + 2\cdot\frac{71}{100}\cdot\frac{501}{500} = \frac{355355}{125000} < 3$
+  and $2\cdot\frac{71}{100}\cdot\frac{501}{500} - \frac{81}{50} = -\frac{24645}{125000} < -\frac{1}{8}$,
+  while $|\rho(0)| < 10^{-3}$ and $e^3 < 27 < 100$,
+  \[
+    \rho(T)^2 \le \rho(0)^2\exp\bigl(2|S(0)| + 2 S(T) - \tfrac{81}{50} T\bigr)
+    \le \rho(0)^2 e^3 e^{-T/8} < 10^{-4} e^{-T/8},
+  \]
+  giving the strict improvement $|\rho(T)| < 10^{-2} e^{-T/16}$.
+\end{enumerate}
+If $|\rho(t)| > 10^{-2} e^{-t/16}$ for some $t \ge 0$, the first hitting time
+$T_0 = \inf\{s \in [0, t] : |\rho(s)| \ge 10^{-2} e^{-s/16}\}$ satisfies
+$|\rho(s)| \le 10^{-2} e^{-s/16}$ on $[0, T_0]$ and $|\rho(T_0)| \ge 10^{-2} e^{-T_0/16}$,
+a contradiction. Thus $|\rho(t)| \le 10^{-2} e^{-t/16}$ and $w(t) \le \frac{501}{500}(1 + t)$
+for all $t \ge 0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:counter}]
+Fix $x^{(0)} \in U_n$ and set
+$\omega(t) = z(t)^2 - \frac{1}{2} y(t)\rho(t)^2/(x(t)^2 + y(t)^2)$ and
+$\theta(t) = \theta_0 + \int_0^t \omega(s)\,ds$, where $x(0) = r(0)\cos\theta_0$ and
+$y(0) = r(0)\sin\theta_0$. Since
+$E(s) = (x/r - \cos\theta)^2 + (y/r - \sin\theta)^2$ satisfies $\partial_s^+ E = 0$ and
+$E(0) = 0$, we have $(x(t), y(t)) = r(t)(\cos\theta(t), \sin\theta(t))$ for all $t \ge 0$.
+By Proposition~\ref{prop:boot}, $z(s)^2 \ge \frac{500}{501}(1 + s)^{-1}$ and
+$\frac{1}{2}|y|\rho^2/(x^2 + y^2) \le \frac{51}{98}\cdot 10^{-4} e^{-s/8} < \frac{1}{800} e^{-s/8}$,
+so
+\[
+  \theta(t) \ge \theta_0 + \frac{500}{501}\log(1 + t) - \frac{1}{100}(1 - e^{-t/8})
+  \ge \theta_0 + \frac{500}{501}\log(1 + t) - 1 \xrightarrow[t \to \infty]{} +\infty.
+\]
+Meanwhile $|r(t) - 1| \le 2 \cdot 10^{-2} e^{-t/16} \to 0$,
+$z(t) \le (w(0) + t)^{-1/2} \to 0$, and $\gamma_j(t) = e^{-t} x_j^{(0)} \to 0$ ($j \ge 3$),
+so $\|\gamma(t) - c(\theta(t))\| \to 0$. Given $\alpha, T \in \R$ and $\varepsilon > 0$,
+pick $T_1 \ge \max(0, T)$ with $\|\gamma(t) - c(\theta(t))\| < \varepsilon$ for $t \ge T_1$,
+choose $k \in \Z$ with $\alpha + 2\pi k \ge \theta(T_1)$, and find $t_* \ge T_1$ with
+$\theta(t_*) = \alpha + 2\pi k$ by the intermediate value theorem; then
+$\|\gamma(t_*) - c(\alpha)\| < \varepsilon$, so $c(\alpha) \in \omega_{\Phi_n}(x^{(0)})$.
+Conversely, any $q \in \omega_{\Phi_n}(x^{(0)})$ lies at distance $0$ from the compact
+circle $\{c(\alpha) : \alpha \in \R\}$ and hence equals $c(\arg(q_0 + i q_1))$
+(\leandecl{omegaLimit\_\allowbreak eq\_\allowbreak circle\_\allowbreak of\_\allowbreak mem\_\allowbreak openBasin}{2688}).
+Since $c(0)$ is unstable by Lemma~\ref{lem:lyap}(3),
+$U_n \subset \mathcal{B}_\omega(f_n, \Phi_n)$ and
+$\lambda_n(\mathcal{B}_\omega(f_n, \Phi_n)) = +\infty$
+(\leandecl{smooth\_\allowbreak counterexample\_\allowbreak of\_\allowbreak ge\_\allowbreak three}{3125},
+\leandecl{mathoverflow\_\allowbreak 159109}{3172}).
+\end{proof}
+
+\subsection{Numerical illustration in \texorpdfstring{$\R^3$}{R3}}
+Table~\ref{tab:rk4} records the forward orbit of $f_3$ from
+$x^{(0)} = (1.0005, 0, 2) \in U_3$ ($\rho(0) = 5.00125 \times 10^{-4}$, $w(0) = 1/4$),
+integrated by fourth-order Runge--Kutta with step $h = 10^{-3}$ in $(\log\rho, \theta, x_2)$. Approaching the first
+return $\theta = 2\pi$ at $t \approx 133.623$ to $c(0) = (1, 0, 0)$, the orbit re-enters the
+unstable arc $\cos\theta > 0.875$ and $\rho(t)$ rebounds by nearly two orders of magnitude
+(from $10^{-26.700}$ at $t = 100$ to $10^{-25.043}$ at $t = 134$), while $\log M(t)$
+decreases strictly with asymptotic slope $-2(\frac{7}{8} - \frac{81}{100}) = -0.1300$ and
+keeps $\rho(t)$ more than nineteen orders of magnitude below $10^{-2} e^{-t/16}$.
+
+\begin{table}[ht]
+\centering
+\caption{Trajectory of $f_3$ from $x^{(0)} = (1.0005, 0, 2) \in U_3$, showing radial
+rebound on $\cos\theta > 0.875$ and strict decay of $\log M(t)$.}\label{tab:rk4}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}rrrrrrrrr@{}}
+\toprule
+$t$ & $\log_{10}\rho(t)$ & $\log_{10}(10^{-2} e^{-t/16})$ & $x_2(t)$ & $w(t)$ &
+$\theta(t)$ & $\cos\theta(t)$ & $S(t)$ & $\log M(t)$ \\
+\midrule
+$0$   & $-3.301$  & $-2.000$ & $2.000000$ & $0.2500$   & $0.0000$ & $+1.0000$ & $+0.1250$ & $-15.4513$ \\
+$1$   & $-3.474$  & $-2.027$ & $0.894427$ & $1.2500$   & $1.6094$ & $-0.0386$ & $+0.6004$ & $-15.5813$ \\
+$5$   & $-6.280$  & $-2.136$ & $0.436436$ & $5.2500$   & $3.0445$ & $-0.9953$ & $-2.3582$ & $-16.1029$ \\
+$10$  & $-10.232$ & $-2.271$ & $0.312348$ & $10.2500$  & $3.7136$ & $-0.8408$ & $-7.0834$ & $-16.7529$ \\
+$25$  & $-18.845$ & $-2.679$ & $0.199007$ & $25.2500$  & $4.6151$ & $-0.0971$ & $-13.7914$ & $-18.7029$ \\
+$50$  & $-25.338$ & $-3.357$ & $0.141069$ & $50.2500$  & $5.3033$ & $+0.5571$ & $-6.8669$ & $-21.9529$ \\
+$100$ & $-26.700$ & $-4.714$ & $0.099875$ & $100.2500$ & $5.9940$ & $+0.9585$ & $+33.7470$ & $-28.4529$ \\
+$134$ & $-25.043$ & $-5.637$ & $0.086306$ & $134.2500$ & $6.2860$ & $+1.0000$ & $+67.3135$ & $-32.8729$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Convergent Orbits and Isolated Unstable Equilibria}\label{sec:conv}
+
+Throughout this section $\Phi$ is a continuous forward semiflow of $\dot{x} = f(x)$ on
+$\R^n$.
+
+\subsection{LaSalle equilibrium property and spectral-gap quadratic splitting}
+
+\begin{lemma}[LaSalle equilibrium property and isolated convergence]\label{lem:lasalle}
+Suppose $V : \R^n \to \R$ is a strict Lyapunov function for $f$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item For every $x \in \R^n$, $t \mapsto V(\Phi(x, t))$ is nonincreasing on $[0, \infty)$
+  and every $q \in \omega_\Phi(x)$ satisfies $f(q) = 0$
+  \textup{(}\leandecl{eq\_\allowbreak zero\_\allowbreak of\_\allowbreak isOmegaLimitPoint}{3237}\textup{)}.
+\item Every compact set $K \subset \{f \ne 0\}$ is avoided by $\Phi(x, t)$ for all
+  sufficiently large $t$.
+\item If $p \in \omega_\Phi(x)$ is isolated in $\{f = 0\}$, then
+  $\lim_{t \to \infty} \Phi(x, t) = p$
+  \textup{(}\leandecl{tendsto\_\allowbreak of\_\allowbreak isolated\_\allowbreak isOmegaLimitPoint}{3325}\textup{)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Monotonicity follows from Lemma~\ref{lem:gronwall}(1). If $q \in \omega_\Phi(x)$, then
+$V(q) \le V(\Phi(x, t))$ for all $t \ge 0$, and joint continuity gives
+$\Phi(q, s) \in \omega_\Phi(x)$ and hence $V(\Phi(q, s)) \ge V(q)$ for all $s \ge 0$; if
+$f(q) \ne 0$, then $dV(q)(f(q)) < 0$ yields $V(\Phi(q, s)) < V(q)$ for small $s > 0$, a
+contradiction. Part~(2) follows by sequential compactness of $K$. For~(3), if $f$ has no
+zero on $0 < \|q - p\| \le r$ and $\varepsilon > 0$, set $\rho = \min(r, \varepsilon/2)$;
+by~(2), $\|\Phi(x, t) - p\| \ne \rho$ for all $t \ge T_0$, so once $\|\Phi(x, t_1) - p\| < \rho$
+with $t_1 \ge T_0$, the intermediate value theorem traps $\|\Phi(x, t) - p\| < \rho < \varepsilon$
+for all $t \ge t_1$.
+\end{proof}
+
+\begin{proposition}[Real spectral-gap quadratic Lyapunov splitting]\label{prop:split}
+Let $D \in \mathcal{L}(\R^n, \R^n)$ admit $a > 0$, $b \in \R$, and $v, w \in \R^n$ not both
+zero with $D v = a v - b w$ and $D w = b v + a w$. Then there exist $\gamma \in (0, a)$,
+$\eta > 0$, $0 < c_1 \le c_2$, complementary $D$-invariant subspaces
+$U_\R, S_\R \subset \R^n$ with $\dim_\R U_\R \ge 1$ and continuous projections
+$P_u, P_s \in \mathcal{L}(\R^n, \R^n)$ ($P_u + P_s = \mathrm{id}$, $\mathrm{im}\,P_u = U_\R$,
+$\mathrm{im}\,P_s = S_\R$), and symmetric bilinear forms $B_u, B_s : \R^n \times \R^n \to \R$
+such that for all $x, y \in \R^n$
+\textup{(}\leandecl{exists\_\allowbreak real\_\allowbreak unstable\_\allowbreak splitting}{4214}\textup{)}:
+\begin{align*}
+  c_1\|P_u x\|^2 &\le B_u(P_u x, P_u x), &
+  |B_u(P_u x, P_u y)| &\le c_2\|x\|\,\|y\|, \\
+  c_1\|P_s x\|^2 &\le B_s(P_s x, P_s x), &
+  |B_s(P_s x, P_s y)| &\le c_2\|x\|\,\|y\|, \\
+  (\gamma + \eta) B_u(P_u x, P_u x) &\le B_u(P_u x, P_u(D x)), &
+  B_s(P_s x, P_s(D x)) &\le (\gamma - \eta) B_s(P_s x, P_s x).
+\end{align*}
+\end{proposition}
+
+\begin{proof}
+Extend $D$ to the $\C$-linear operator $T$ on $\C^n$ commuting with coordinate conjugation.
+Every endomorphism $S$ of a finite-dimensional complex space $W$ ($\dim_\C W \ge 1$) has an
+eigenvector by factoring a minimal-degree annihilating polynomial $P \in \C[X]$ of a nonzero
+vector via the fundamental theorem of algebra
+(\leandecl{exists\_\allowbreak cpx\_\allowbreak eigenvector}{3446}), and $T$ has at most $n$
+eigenvalues (\leandecl{finite\_\allowbreak cpx\_\allowbreak eigenvalues}{3519}). Among the
+$n + 1$ points $\gamma_k = \frac{k + 1}{n + 2} a \in (0, a)$ ($0 \le k \le n$), some
+$\gamma = \gamma_k$ satisfies $|\mathrm{Re}\,\mu - \gamma| \ge 2\eta > 0$ for all
+eigenvalues $\mu$ of $T$ (\leandecl{exists\_\allowbreak spectral\_\allowbreak gap}{3588}).
+
+By Fitting's decomposition $W = \ker S^m \oplus \mathrm{im}\,S^m$ for $m = \dim_\C W$
+(\leandecl{fitting\_\allowbreak ker\_\allowbreak range}{3638}) and strong induction on
+dimension, the $T$-invariant generalized-eigenspace sums
+$E_u = \sum_{\mathrm{Re}\,\mu > \gamma} \ker(T - \mu I)^n$ and
+$E_s = \sum_{\mathrm{Re}\,\mu < \gamma} \ker(T - \mu I)^n$ satisfy $\C^n = E_u \oplus E_s$,
+with every eigenvalue of $T|_{E_u}$ having $\mathrm{Re}\,\mu \ge \gamma + 2\eta$ and every
+eigenvalue of $T|_{E_s}$ having $\mathrm{Re}\,\mu \le \gamma - 2\eta$
+(\leandecl{generalized\_\allowbreak eigenspace\_\allowbreak split}{3706}).
+
+Next, if every eigenvalue $\mu$ of $S : W \to W$ satisfies $\mathrm{Re}\,\mu \ge c + \delta$
+($\delta > 0$), induction on $d = \dim_\C W$ produces a positive-definite Hermitian form $H$
+(\leandecl{HermForm}{3879}) with $\mathrm{Re}\,H(z, S z) \ge c H(z, z)$
+(\leandecl{exists\_\allowbreak hermitian\_\allowbreak lyapunov}{3928}): for $d \ge 1$, pick
+$S e_0 = \mu_0 e_0$ ($e_0 \ne 0$, $\mathrm{Re}\,\mu_0 \ge c + \delta$), form the induced map
+$S_Q$ on $Q = W / \C e_0$ (whose eigenvalues lift to $S$ and hence have real part at least
+$(c + \delta/2) + \delta/2$), obtain $H_Q$ on $Q$ with
+$\mathrm{Re}\,H_Q(q, S_Q q) \ge (c + \delta/2) H_Q(q, q)$, choose a complement $K$ to
+$\C e_0$ with coordinate $\ell$ ($\ell(e_0) = 1$, $\ell|_K = 0$) and constant $A > 0$ such
+that $|\ell(S u)|^2 \le A H_Q(\pi u, \pi u)$ on $K$, and set $M = A/\delta^2 + 1$ and
+$H(x, y) = \overline{\ell(x)}\ell(y) + M H_Q(\pi x, \pi y)$. Cauchy--Schwarz gives
+$\mathrm{Re}(\overline{\ell(z)}\ell(S u)) \ge -\delta|\ell(z)|^2 - \frac{1}{4\delta}|\ell(S u)|^2$,
+and $\frac{\delta}{2} M \ge \frac{A}{4\delta}$ yields $\mathrm{Re}\,H(z, S z) \ge c H(z, z)$.
+Applying this to $T|_{E_u}$ with $(\gamma + \eta, \eta)$ and $-T|_{E_s}$ with
+$(-\gamma + \eta, \eta)$ gives $H_u$ and $H_s$.
+
+Finally, $E_u$ and $E_s$ are conjugation-invariant, so their real parts satisfy
+$\R^n = U_\R \oplus S_\R$. Since $z_0 = v - i w \ne 0$ obeys $T z_0 = (a - i b) z_0$ with
+$a > \gamma$, both $v$ and $w$ lie in $U_\R$, so $\dim_\R U_\R \ge 1$. Taking
+$B_u = \mathrm{Re}\,H_u$ on $U_\R$ and $B_s = \mathrm{Re}\,H_s$ on $S_\R$ and invoking
+compactness of unit spheres yields $0 < c_1 \le c_2$ and all six inequalities.
+\end{proof}
+
+\subsection{Shifted invariant cone, dyadic null preservation, and Proof of Theorem~\ref{thm:conv}}
+
+\begin{lemma}[Shifted-cone trapping and null local invariant sets]\label{lem:cone}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item For $C^1$ $f$ and any unstable equilibrium $p$ with data from
+  Proposition~\ref{prop:split}, there exists $r_p > 0$ such that
+  $I_p(r_p) = \{y \in \R^n : \forall t \ge 0,\, \|\Phi(y, t) - p\| \le r_p\}$ satisfies
+  $Q_u(y_1 - y_2) \le Q_s(y_1 - y_2)$ for all $y_1, y_2 \in I_p(r_p)$, where
+  $Q_u(z) = B_u(P_u z, P_u z)$ and $Q_s(z) = B_s(P_s z, P_s z)$
+  \textup{(}\leandecl{exists\_\allowbreak local\_\allowbreak invariant\_\allowbreak cone}{4670}\textup{)}.
+\item If $\lambda_n(A) = 0$ and $\|g(x) - g(y)\| \le K\|x - y\|$ on $A$, then
+  $\lambda_n(g(A)) = 0$
+  \textup{(}\leandecl{lipschitz\_\allowbreak image\_\allowbreak measure\_\allowbreak zero}{4983}\textup{)}.
+\item Consequently $\lambda_n(I_p(r_p)) = 0$
+  \textup{(}\leandecl{exists\_\allowbreak local\_\allowbreak invariant\_\allowbreak null}{5290}\textup{)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Put $\varepsilon_D = \eta c_1 / (4 c_2(2 c_2/c_1 + 2)) > 0$ and pick $r_p > 0$ so that
+$\|(f(z_1) - f(z_2)) - D(z_1 - z_2)\| \le \varepsilon_D\|z_1 - z_2\|$ on
+$\overline{B}(p, r_p)$. For $y_1, y_2 \in I_p(r_p)$, let
+$\Delta(t) = \Phi(y_1, t) - \Phi(y_2, t)$ and
+$W(t) = e^{-2\gamma t}(Q_u(\Delta(t)) - Q_s(\Delta(t)))$. Since
+$\|\Delta\|^2 \le \frac{2}{c_1}(Q_u(\Delta) + Q_s(\Delta))$, Proposition~\ref{prop:split}
+gives $e^{2\gamma t}\partial_t^+ W(t) \ge 2\eta(Q_u(\Delta) + Q_s(\Delta)) - 4 c_2\varepsilon_D\|\Delta\|^2
+\ge \eta(Q_u(\Delta) + Q_s(\Delta)) \ge 0$, so Lemma~\ref{lem:gronwall}(1) yields
+$Q_u(y_1 - y_2) - Q_s(y_1 - y_2) = W(0) \le W(t) \le 4 c_2 r_p^2 e^{-2\gamma t} \to 0$ as
+$t \to \infty$.
+
+(2) Set $L = \max(K, 1)$ and $C = (2 L)^n$. Given $\varepsilon > 0$, choose open
+$U \supset A$ with $\lambda_n(U) < \varepsilon / C$ and decompose $U$ into the countable
+pairwise-disjoint family of maximal dyadic cubes
+$Q_{d, z} = \prod_{i=0}^{n-1} [z_i 2^{-d}, (z_i + 1) 2^{-d})$ ($d \in \N$, $z \in \Z^n$)
+with $\overline{Q}_{d, z} \subset U$. Each nonempty $A \cap Q_{d, z}$ has diameter at most
+$2^{-d}$, so $g(A \cap Q_{d, z})$ lies in a closed cube of side $2 L \cdot 2^{-d}$ and
+measure $C\lambda_n(Q_{d, z})$; summing yields $\lambda_n(g(A)) \le C\lambda_n(U) < \varepsilon$.
+
+(3) Identify $\R^n \cong U_\R \oplus S_\R$ via an adapted linear basis
+$\Phi_{\mathrm{lin}} : \R^n \to \R^n$ with $\dim_\R U_\R \ge 1$. Then
+$S = \Phi_{\mathrm{lin}}(I_p(r_p)) \subset [-R, R]^n$ obeys a single-coordinate cone bound:
+$|z^{(1)}_i - z^{(2)}_i| \le b$ for all $i \ne 0$ implies $|z^{(1)}_0 - z^{(2)}_0| \le L_0 b$.
+Subdividing $[-R, R]^{n-1}$ into $N^{n-1}$ cubes of side $4 R / N$ gives
+$\lambda_n(S) \le (L_0 + 1)(4 R)^n / N \to 0$ as $N \to \infty$
+(\leandecl{one\_\allowbreak coord\_\allowbreak cone\_\allowbreak measure\_\allowbreak zero}{5142}),
+and applying~(2) to $\Phi_{\mathrm{lin}}^{-1}$ gives $\lambda_n(I_p(r_p)) = 0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:conv}]
+For any $T \ge 0$ and null $S \subset \R^n$, set
+$E_T(S) = \{x \in \R^n : \Phi(x, T) \in S\}$. Around each $x_0 \in \R^n$, joint continuity
+of $\Phi$ on $B(x_0, \delta_1) \times [0, T]$ bounds $\|\Phi(x, s)\| \le R$; with $L$ a
+Lipschitz constant for $f$ on $\overline{B}(0, R)$, Lemma~\ref{lem:gronwall}(3) yields
+$\|x - y\| \le \sqrt{n}\, e^{n L T}\|\Phi(x, T) - \Phi(y, T)\|$ on $B(x_0, \delta_1)$, so
+$x \mapsto \Phi(x, T)$ has a Lipschitz inverse on the null image of
+$B(x_0, \delta_1) \cap E_T(S)$, which is therefore null by Lemma~\ref{lem:cone}(2).
+Covering by rational balls gives $\lambda_n(E_T(S)) = 0$
+(\leandecl{flow\_\allowbreak preimage\_\allowbreak measure\_\allowbreak zero}{5457}).
+
+Now let $\mathcal{G}$ be the countable set of pairs $(q, \rho) \in \Q^n \times \Q_{>0}$ for
+which $J_{q, \rho} = \{y \in \R^n : \forall t \ge 0,\, \Phi(y, t) \in B(q, \rho)\}$ has
+$\lambda_n(J_{q, \rho}) = 0$. For each unstable equilibrium $p$, choose
+$(q_p, \rho_p) \in \Q^n \times \Q_{>0}$ with $p \in B(q_p, \rho_p) \subset \overline{B}(p, r_p)$;
+then $J_{q_p, \rho_p} \subset I_p(r_p)$ gives $(q_p, \rho_p) \in \mathcal{G}$ by
+Lemma~\ref{lem:cone}(3), and $\Phi(x, t) \to p$ implies $\Phi(x, k) \in J_{q_p, \rho_p}$ for
+some $k \in \N$. Hence
+$\mathcal{B}_{\mathrm{conv}}(f, \Phi) \subset \bigcup_{(q, \rho) \in \mathcal{G}}\bigcup_{k \in \N} E_k(J_{q, \rho})$
+has measure zero, proving~(1); Part~(2) follows via Lemma~\ref{lem:lasalle}(3).
+\end{proof}
+
+\section{Low-Dimensional Positivity and the Dimension Dichotomy}\label{sec:lowdim}
+
+\subsection{Dimensions \texorpdfstring{$n \le 1$}{n <= 1}}
+\begin{proof}[Proof of Theorem~\ref{thm:dichot}(1)]
+For $n = 0$, no $v, w \in \R^0$ satisfy $v \ne 0$ or $w \ne 0$, so
+$\mathcal{B}_\omega = \emptyset$. For $n = 1$, at any unstable equilibrium $p \in \R$ the
+derivative is multiplication by $a > 0$ (since $c v = a v - b w$, $c w = b v + a w$ give
+$(c - a)(v^2 + w^2) = 0$), so there exists $\delta_p > 0$ with $f > 0$ on
+$(p, p + \delta_p]$ and $f < 0$ on $[p - \delta_p, p)$
+(\leandecl{dim\_\allowbreak one\_\allowbreak unstable\_\allowbreak sign}{5630}). If
+$p \in \omega_\Phi(x)$, Lemma~\ref{lem:gronwall}(1) forbids $\Phi(x, t)$ from entering
+$(p - \delta_p, p) \cup (p, p + \delta_p)$ (as no subsequent return closer to $p$ could
+occur), and then the intermediate value theorem forces $x = p$. Assigning rationals
+$(q_-(p), q_+(p)) \in (p - \delta_p, p) \times (p, p + \delta_p)$ injects the set of
+unstable equilibria into $\Q^2$, so $\mathcal{B}_\omega$ is countable and hence
+$\lambda_1$-null (\leandecl{measure\_\allowbreak zero\_\allowbreak of\_\allowbreak le\_\allowbreak one}{5697}).
+\end{proof}
+
+\subsection{Dimension \texorpdfstring{$n = 2$}{n = 2} and the dichotomy}
+
+\begin{proposition}[Planar convergence at unstable omega-limit points]\label{prop:dim2}
+Let $f : \R^2 \to \R^2$ be $C^1$, let $\Phi$ be a continuous forward semiflow of
+$\dot{x} = f(x)$, and let $V : \R^2 \to \R$ be a strict Lyapunov function for $f$. If
+$p \in \omega_\Phi(x_0)$ is an unstable equilibrium of $f$, then
+$\lim_{t \to \infty} \Phi(x_0, t) = p$
+\textup{(}\leandecl{tendsto\_\allowbreak dim\_\allowbreak two\_\allowbreak of\_\allowbreak isOmegaLimitPoint}{6692}\textup{)}.
+\end{proposition}
+
+\begin{proof}
+Let $D = df(p)$ have eigenvalue $a + i b$ ($a > 0$) with witnesses $v, w$ not both zero. If
+$\det D \ne 0$, then $\|D h\| \ge c\|h\|$ for some $c > 0$, so $p$ is isolated in $\{f = 0\}$
+and $\Phi(x_0, t) \to p$ by Lemma~\ref{lem:lasalle}(3).
+
+Suppose now that $\det D = 0$, so $D e_c = 0$ for some $e_c \ne 0$. Then $b = 0$ (otherwise
+$v, w$ form a basis of $\R^2$ on which $\det D = a^2 + b^2 > 0$), and taking $e_u \in \{v, w\}$
+nonzero gives $D e_u = a e_u$ linearly independent from $e_c$. Conjugating by
+$y \mapsto p + u e_u + s e_c$ reduces to $p = 0$, $f(0) = 0$,
+$D_0 = df(0) = \mathrm{diag}(a, 0)$ ($a > 0$), and $0 \in \omega_\Phi(x_0)$
+(\leandecl{tendsto\_\allowbreak dim\_\allowbreak two\_\allowbreak diag\_\allowbreak normal}{6202}).
+
+Pick $\delta > 0$ with $\|(f(y_1) - f(y_2)) - D_0(y_1 - y_2)\| \le \frac{a}{8}\|y_1 - y_2\|$
+on $[-\delta, \delta]^2$. For $u, u_1 \le u_2, s, s_1, s_2 \in [-\delta, \delta]$, this gives
+$f_0(u_2, s) - f_0(u_1, s) \ge \frac{3 a}{4}(u_2 - u_1)$,
+$|f_0(u, s_1) - f_0(u, s_2)| \le \frac{a}{8}|s_1 - s_2|$, and
+$|f_1(u_1, s) - f_1(u_2, s)| \le \frac{a}{8}|u_1 - u_2|$. Since
+$f_0(-\delta/2, s) < 0 < f_0(\delta/2, s)$, each $s \in [-\delta, \delta]$ admits a unique
+zero $\varphi(s) \in [-\delta, \delta]$ of $f_0(\cdot, s)$, satisfying
+$|\varphi(s)| \le \delta/2$, $\varphi(0) = 0$, and
+$|\varphi(s_1) - \varphi(s_2)| \le \frac{1}{6}|s_1 - s_2|$.
+
+Write $\gamma(t) = (u(t), s(t)) = \Phi(x_0, t)$. Suppose $\varepsilon \in (0, \delta/2]$,
+$\sigma \in \{\pm 1\}$, and every $\xi \in [\varepsilon/4, 3\varepsilon/4]$ satisfies
+$f_1(\varphi(\sigma\xi), \sigma\xi) = 0$. We claim that no $0 \le t_1 \le t_2$ can satisfy
+$\sigma s(t_1) = \varepsilon/4$, $\sigma s(t_2) = 3\varepsilon/4$, and
+$\sigma s(t) \in [\varepsilon/4, 3\varepsilon/4]$, $|u(t) - \varphi(s(t))| \le \varepsilon/2$
+on $[t_1, t_2]$
+(\leandecl{dim\_\allowbreak two\_\allowbreak dini\_\allowbreak no\_\allowbreak cross}{5995}).
+Indeed, two-sided uniqueness in Lemma~\ref{lem:gronwall}(3) forces
+$d_0(t) = |u(t) - \varphi(s(t))| > 0$ on $[t_1, t_2]$ (otherwise $\gamma(t_*)$ is an
+equilibrium and $\gamma$ is constant on $[t_1, t_2]$). Set
+$B(t) = \sigma s(t) - \frac{1}{4}|u(t) - \varphi(s(t))|$. At any $t \in [t_1, t_2)$,
+$f(\varphi(s(t)), s(t)) = 0$ gives
+$\mathrm{sgn}(u(t) - \varphi(s(t)))\,v_0 \ge \frac{3 a}{4} d_0$ and
+$|v_1| \le \frac{a}{8} d_0$ for $(v_0, v_1) = f(\gamma(t))$. Using the $\frac{1}{6}$-Lipschitz
+bound on $\varphi$, for every $\kappa > 0$ and all $r > t$ sufficiently close to $t$,
+\[
+  \frac{B(r) - B(t)}{r - t}
+  \le \frac{25}{24}|v_1| - \frac{3 a}{16} d_0 + \frac{31}{24}\kappa
+  \le -\frac{11}{192} a d_0 + \frac{31}{24}\kappa,
+\]
+which is negative for small $\kappa$. Lemma~\ref{lem:gronwall}(2) yields
+$\frac{3\varepsilon}{4} - \frac{1}{4}|u(t_2) - \varphi(s(t_2))| = B(t_2) \le B(t_1) \le
+\frac{\varepsilon}{4}$, forcing $|u(t_2) - \varphi(s(t_2))| \ge 2\varepsilon > \varepsilon/2$,
+a contradiction.
+
+Finally, given $\varepsilon_0 > 0$, set $\varepsilon = \min(\varepsilon_0/2, \delta/2)$ and
+$\mathcal{R}_\varepsilon = \{(u, s) : |s| < 3\varepsilon/4,\ |u - \varphi(s)| < \varepsilon/2\}$.
+Its compact lateral wall $\{|s| \le 3\varepsilon/4,\ |u - \varphi(s)| = \varepsilon/2\}$ is
+disjoint from $\{f = 0\}$ and hence avoided for $t \ge T_{\mathrm{side}}$ by
+Lemma~\ref{lem:lasalle}(2). For each $\sigma \in \{\pm 1\}$, either some
+$s_* \in [\varepsilon/4, 3\varepsilon/4]$ has $f_1(\varphi(\sigma s_*), \sigma s_*) \ne 0$
+(so the compact cap $\{\sigma s = s_*,\ |u - \varphi(\sigma s_*)| \le \varepsilon/2\}$ is
+disjoint from $\{f = 0\}$ and avoided for $t \ge T_\sigma$), or the Dini barrier above
+blocks any excursion from $\sigma s < \varepsilon/4$ to $\sigma s = 3\varepsilon/4$ within
+$|u - \varphi(s)| \le \varepsilon/2$ (with $T_\sigma = 0$). Choosing
+$t_0 \ge \max(T_{\mathrm{side}}, T_{+1}, T_{-1})$ with $\|\gamma(t_0)\| < \varepsilon/4$
+places $\gamma(t_0) \in \mathcal{R}_\varepsilon$ (since
+$|u(t_0) - \varphi(s(t_0))| < \frac{7}{24}\varepsilon < \varepsilon/2$) and traps
+$\gamma(T) \in \mathcal{R}_\varepsilon$ for all $T \ge t_0$, giving
+$\|\gamma(T)\| \le \frac{3}{4}\varepsilon < \varepsilon_0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:dichot}(2)--(3)]
+Proposition~\ref{prop:dim2} gives $\mathcal{B}_\omega(f, \Phi) \subset \mathcal{B}_{\mathrm{conv}}(f, \Phi)$
+in $\R^2$, so Theorem~\ref{thm:conv}(1) proves~(2). In~(3),
+$\textup{(a)} \Rightarrow \textup{(b)}$ combines~(1) and~(2),
+$\textup{(b)} \Rightarrow \textup{(c)}$ is immediate, and
+$\textup{(c)} \Rightarrow \textup{(a)}$ is the contrapositive of Theorem~\ref{thm:counter}.
+\end{proof}
+
+\begin{remark}[Exact gradient versus gradient-like flows in $\R^3$]
+For real-analytic exact gradients $\dot{x} = -\nabla V(x)$, {\L}ojasiewicz's
+inequality~\cite{Loj84} and Theorem~\ref{thm:conv}(1) force the set of initial states with
+bounded orbit and an unstable equilibrium in their omega-limit set to have Lebesgue measure
+zero in every dimension $n$, contrasting sharply with the degree-$7$ rational polynomial
+gradient-like counterexample of Theorem~\ref{thm:counter}. Whether a smooth ($C^\infty$,
+non-analytic) \emph{exact gradient} flow $\dot{x} = -\nabla V(x)$ on $\R^3$ can possess a
+positive-measure set of bounded trajectories whose omega-limit set is a continuum containing
+a linearly unstable critical point of $V$ remains an interesting open question.
+\end{remark}
+
+\section{Overview of the Lean 4 Formalization}\label{sec:lean}
+
+The complete development is formalized in \texttt{Mathoverflow159109.lean} (7,069 lines,
+namespace \texttt{Mathoverflow159109}, 132 declarations: 5 tactic-free public definitions,
+7 public theorems, and 120 private supporting definitions and lemmas) importing only five
+foundational Mathlib modules:
+\begin{itemize}[leftmargin=2em]
+\item \texttt{Mathlib.Analysis.Calculus.ContDiff.Defs},
+\item \texttt{Mathlib.Analysis.Calculus.Deriv.Basic},
+\item \texttt{Mathlib.MeasureTheory.Measure.Lebesgue.Basic},
+\item \texttt{Mathlib.Analysis.Complex.Polynomial.Basic}, and
+\item \texttt{Mathlib.Analysis.SpecialFunctions.Log.Deriv}.
+\end{itemize}
+Table~\ref{tab:lean} summarizes the structure of the file. Each of the seven exported
+theorems depends solely on Lean's three standard axioms \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}, checked by
+\texttt{\#guard\_msgs in \#print axioms} at lines~7023--7065, with zero \texttt{sorry}, zero
+kernel reflection tactics, and default heartbeat limits throughout.
+
+\begin{table}[ht]
+\centering
+\caption{Architecture and declaration counts of \texttt{Mathoverflow159109.lean}.}\label{tab:lean}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllr@{}}
+\toprule
+Component & Lines & Principal declarations & Decls \\
+\midrule
+Public definitions & 1--73 & \texttt{State}, \texttt{IsUnstableEquilibrium}, \texttt{HasStrictLyapunov} & 5 \\
+Sec.~\ref{sec:ode}: Gr\"onwall, semiflow & 74--1493 & \texttt{ode\_gronwall\_sqNorm}, \texttt{riemInt}, \texttt{picard\_local\_step} & 35 \\
+Sec.~\ref{sec:counter}: $(f_n, V_n)$, Thm.~\ref{thm:counter} & 1494--3189 & \texttt{potN}, \texttt{fieldN}, \texttt{mathoverflow\_159109} & 32 \\
+Sec.~\ref{sec:conv}: Cone, Thm.~\ref{thm:conv} & 3190--5623 & \texttt{exists\_local\_invariant\_cone}, \texttt{flow\_preimage\_measure\_zero} & 48 \\
+Sec.~\ref{sec:lowdim}: $n \le 2$, Thm.~\ref{thm:dichot} & 5624--7069 & \texttt{dim\_two\_dini\_no\_cross}, \texttt{smooth\_dimension\_dichotomy} & 12 \\
+\midrule
+Total (12 pub, 120 priv) & 1--7069 & 7 public theorems, 5 public definitions & 132 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{12}
+\raggedright
+
+\bibitem{AK06}
+P.-A.~Absil and K.~Kurdyka, \emph{On the stable equilibrium points of gradient systems},
+Systems Control Lett.\ \textbf{55} (2006), no.~7, 573--577,
+\url{https://doi.org/10.1016/j.sysconle.2006.01.002}.
+
+\bibitem{AMA05}
+P.-A.~Absil, R.~Mahony, and B.~Andrews, \emph{Convergence of the iterates of descent methods
+for analytic cost functions}, SIAM J.\ Optim.\ \textbf{16} (2005), no.~2, 531--547,
+\url{https://doi.org/10.1137/040605266}.
+
+\bibitem{HR92}
+J.~K.~Hale and G.~Raugel, \emph{Convergence in gradient-like systems with applications to
+PDE}, Z.\ Angew.\ Math.\ Phys.\ \textbf{43} (1992), no.~1, 63--124,
+\url{https://doi.org/10.1007/BF00944741}.
+
+\bibitem{LaS60}
+J.~LaSalle, \emph{Some extensions of Liapunov's second method}, IRE Trans.\ Circuit Theory
+\textbf{7} (1960), no.~4, 520--527,
+\url{https://doi.org/10.1109/TCT.1960.1086720}.
+
+\bibitem{LaS68}
+J.~P.~LaSalle, \emph{Stability theory for ordinary differential equations}, J.\ Differential
+Equations \textbf{4} (1968), no.~1, 57--65,
+\url{https://doi.org/10.1016/0022-0396(68)90048-X}.
+
+\bibitem{LPPSJR19}
+J.~D.~Lee, I.~Panageas, G.~Piliouras, M.~Simchowitz, M.~I.~Jordan, and B.~Recht,
+\emph{First-order methods almost always avoid strict saddle points}, Math.\ Program.\
+\textbf{176} (2019), no.~1--2, 311--337,
+\url{https://doi.org/10.1007/s10107-019-01374-3}.
+
+\bibitem{Loj84}
+S.~{\L}ojasiewicz, \emph{Sur les trajectoires du gradient d'une fonction analytique},
+Seminari di Geometria 1982--1983, Universit\`a di Bologna, Istituto di Geometria,
+Dipartimento di Matematica, Bologna, 1984, pp.~115--117.
+
+\bibitem{PdM82}
+J.~Palis, Jr.\ and W.~de~Melo, \emph{Geometric Theory of Dynamical Systems: An
+Introduction}, Springer-Verlag, New York, 1982,
+\url{https://doi.org/10.1007/978-1-4612-5703-5}.
+
+\bibitem{Shu87}
+M.~Shub, \emph{Global Stability of Dynamical Systems}, Springer-Verlag, New York, 1987,
+\url{https://doi.org/10.1007/978-1-4757-1947-5}.
+
+\bibitem{Sma61}
+S.~Smale, \emph{On gradient dynamical systems}, Ann.\ of Math.\ (2) \textbf{74} (1961),
+no.~1, 199--206, \url{https://doi.org/10.2307/1970311}.
+
+\bibitem{SMPK22}
+B.~Swenson, R.~Murray, H.~V.~Poor, and S.~Kar, \emph{Distributed gradient flow:
+nonsmoothness, nonconvexity, and saddle point evasion}, IEEE Trans.\ Automat.\ Control
+\textbf{67} (2022), no.~8, 3949--3964,
+\url{https://doi.org/10.1109/TAC.2021.3111853}.
+
+\bibitem{MO159109}
+user31317, \emph{Gradient-like systems and limit sets}, MathOverflow question~159109, asked
+March~1, 2014 (edited March~2, 2014), \url{https://mathoverflow.net/questions/159109}.
+
+\end{thebibliography}
+
+\end{document}
